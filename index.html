@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 世界盃國旗大考驗</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f5f0; min-height: 100vh; display: flex; justify-content: center; padding: 2rem 1rem; }
+#app { width: 100%; max-width: 640px; }
+.header { text-align: center; margin-bottom: 1.5rem; }
+.header h1 { font-size: 24px; font-weight: 600; color: #1a1a1a; margin-bottom: 6px; }
+.header p { font-size: 14px; color: #666; }
+.score-bar { display: flex; gap: 12px; justify-content: center; margin-bottom: 1.5rem; }
+.score-card { background: #fff; border-radius: 10px; padding: 10px 24px; text-align: center; min-width: 90px; border: 1px solid #e5e5e0; }
+.score-card .num { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+.score-card .lbl { font-size: 12px; color: #888; margin-top: 2px; }
+.game-area { background: #fff; border: 1px solid #e5e5e0; border-radius: 16px; padding: 1.75rem; }
+.progress { font-size: 13px; color: #888; text-align: center; margin-bottom: 1rem; }
+.flag-display { display: flex; justify-content: center; align-items: center; height: 180px; margin-bottom: 1.5rem; }
+.flag-emoji { font-size: 120px; line-height: 1; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+.opt-btn { background: #f5f5f0; border: 1px solid #ddd; border-radius: 10px; padding: 14px; font-size: 15px; cursor: pointer; color: #1a1a1a; text-align: center; transition: background 0.15s; font-family: inherit; }
+.opt-btn:hover:not(:disabled) { background: #eaeae4; }
+.opt-btn.correct { background: #d4edda !important; border-color: #7ec89a; color: #1a5c30; font-weight: 600; }
+.opt-btn.wrong { background: #fde8e8 !important; border-color: #e89a9a; color: #7a1a1a; }
+.opt-btn:disabled { cursor: default; }
+.result-box { margin-top: 1rem; padding: 1rem 1.25rem; background: #f9f9f6; border-radius: 10px; font-size: 14px; line-height: 1.7; color: #555; display: none; border: 1px solid #e5e5e0; }
+.result-box.show { display: block; }
+.result-box strong { color: #1a1a1a; font-weight: 600; font-size: 15px; }
+.next-btn { display: none; width: 100%; padding: 13px; margin-top: 12px; background: #fff; border: 1px solid #ccc; border-radius: 10px; font-size: 15px; cursor: pointer; color: #1a1a1a; font-family: inherit; transition: background 0.15s; }
+.next-btn.show { display: block; }
+.next-btn:hover { background: #f5f5f0; }
+.finish-box { text-align: center; padding: 2.5rem 1rem; }
+.finish-box h2 { font-size: 24px; font-weight: 600; margin-bottom: 0.5rem; color: #1a1a1a; }
+.finish-box p { color: #666; margin-bottom: 1.5rem; font-size: 16px; }
+.restart-btn { background: #1a1a1a; border: none; border-radius: 10px; padding: 12px 32px; font-size: 15px; cursor: pointer; color: #fff; font-family: inherit; }
+.restart-btn:hover { background: #333; }
+@media (max-width: 480px) {
+  .options { grid-template-columns: 1fr; }
+  .flag-emoji { font-size: 90px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>🏆 2026 世界盃國旗大考驗</h1>
+    <p>48支參賽國，猜猜這是哪個國家的國旗？</p>
+  </div>
+  <div class="score-bar">
+    <div class="score-card"><div class="num" id="correct-count">0</div><div class="lbl">答對</div></div>
+    <div class="score-card"><div class="num" id="total-count">0</div><div class="lbl">已答</div></div>
+    <div class="score-card"><div class="num" id="remain-count">48</div><div class="lbl">剩餘</div></div>
+  </div>
+  <div class="game-area" id="game-area"></div>
+</div>
+<script>
+const allTeams = [
+  { name: "美國", flag: "🇺🇸", info: "位於北美洲中部，面積約983萬平方公里，人口約3.35億，是多民族移民國家。以自由女神像、大峽谷、黃石公園等著名，科技、文化與軍事實力全球首屈一指，與加拿大、墨西哥共同主辦2026年世界盃。" },
+  { name: "加拿大", flag: "🇨🇦", info: "位於北美洲北部，面積約998萬平方公里，為全球面積第二大國，人口約4,000萬，地廣人稀。以楓葉、北極光、落磯山脈著稱，是雙語（英法）國家，多元文化融合，社會福利完善，生活品質長期名列全球前茅。" },
+  { name: "墨西哥", flag: "🇲🇽", info: "位於北美洲南部，面積約196萬平方公里，人口約1.3億。擁有豐富的馬雅與阿茲特克古文明遺跡，奇琴伊察與特奧蒂瓦坎均為世界遺產。玉米、辣椒料理舉世聞名，是全球最大的西班牙語國家之一。" },
+  { name: "巴西", flag: "🇧🇷", info: "位於南美洲中東部，面積約854萬平方公里，人口約2.2億。擁有亞馬遜雨林、伊瓜蘇瀑布等壯觀自然奇景，里約嘉年華舉世聞名。是足球王國，曾五度奪得世界盃冠軍，桑巴文化充滿活力。" },
+  { name: "阿根廷", flag: "🇦🇷", info: "位於南美洲南部，面積約278萬平方公里，人口約4,600萬。以彭巴草原、巴塔哥尼亞高原與伊瓜蘇瀑布著稱。探戈舞蹈是國粹，牛肉料理享譽全球。2022年世界盃冠軍，梅西是其最具代表性的足球英雄。" },
+  { name: "烏拉圭", flag: "🇺🇾", info: "位於南美洲東南部，面積約17.6萬平方公里，人口約360萬，是南美最小的國家之一。政治穩定、社會平等，人類發展指數長年居南美前列。足球文化深厚，曾兩度奪得世界盃冠軍（1930、1950年），是南美的足球發源重鎮。" },
+  { name: "哥倫比亞", flag: "🇨🇴", info: "位於南美洲西北角，是唯一同時鄰大西洋與太平洋的南美國家，面積約114萬平方公里，人口約5,200萬。以咖啡、花卉著稱，是全球第三大咖啡生產國。卡塔赫納古城為世界遺產，生物多樣性豐富。" },
+  { name: "厄瓜多", flag: "🇪🇨", info: "位於南美洲西北部，赤道橫貫其中，面積約28.3萬平方公里，人口約1,800萬。加拉巴哥群島是達爾文演化論啟發地，為UNESCO世界遺產。以香蕉、玫瑰與石油出口著名，安地斯山脈縱貫全境，自然景觀多元壯麗。" },
+  { name: "委內瑞拉", flag: "🇻🇪", info: "位於南美洲北部，面積約91.2萬平方公里，人口約3,200萬。坐擁全球已探明最大石油儲量，天使瀑布是世界最高瀑布（979公尺）。近年因政治與經濟危機大量人口外流，但自然資源與生態多樣性仍極為豐富。" },
+  { name: "智利", flag: "🇨🇱", info: "位於南美洲西南部，是全球最狹長的國家，南北長約4,300公里，面積約75.6萬平方公里，人口約1,980萬。阿塔卡馬沙漠是全球最乾燥地區，巴塔哥尼亞冰川與復活節島均為著名景點，葡萄酒與銅礦出口聞名全球。" },
+  { name: "秘魯", flag: "🇵🇪", info: "位於南美洲西部，面積約128.5萬平方公里，人口約3,400萬。印加帝國古都庫斯科與馬丘比丘是世界聞名遺跡。亞馬遜盆地、安地斯山脈與太平洋沿岸三種地形並存，馬鈴薯與藜麥的原產地，料理文化豐富多元。" },
+  { name: "巴拉圭", flag: "🇵🇾", info: "位於南美洲中部，是內陸國，面積約40.6萬平方公里，人口約750萬。巴拉圭河將全國分為東西兩部分，伊泰普水壩是全球最大水力發電廠之一。瓜拉尼語與西班牙語同為官方語言，文化融合印地安與歐洲傳統。" },
+  { name: "玻利維亞", flag: "🇧🇴", info: "位於南美洲中部，是內陸國，面積約109.8萬平方公里，人口約1,200萬。擁有全球海拔最高的首都拉巴斯（3,640公尺），的的喀喀湖是南美最大高原湖。天然氣與鋰礦儲量豐富，原住民比例為南美最高。" },
+  { name: "法國", flag: "🇫🇷", info: "位於西歐，面積約64.3萬平方公里，人口約6,800萬。巴黎艾菲爾鐵塔、羅浮宮是全球地標，法式料理與時尚享譽全球。是歐盟重要成員，聯合國安理會常任理事國之一，曾於1998年奪得世界盃冠軍。" },
+  { name: "德國", flag: "🇩🇪", info: "位於中歐，面積約35.7萬平方公里，人口約8,400萬，是歐盟人口最多的國家。以汽車工業（BMW、賓士、奧迪）聞名，慕尼黑啤酒節是著名節慶。曾四度奪得世界盃冠軍，足球文化深厚，德甲聯賽享譽全球。" },
+  { name: "西班牙", flag: "🇪🇸", info: "位於伊比利半島，面積約50.6萬平方公里，人口約4,800萬。以鬥牛、佛朗明哥舞蹈、高第建築聞名。tapas與海鮮飯享譽全球，曾於2010年奪得世界盃冠軍，巴塞隆納與皇馬是全球頂級足球俱樂部。" },
+  { name: "英格蘭", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", info: "英格蘭是英國的一部分，位於大不列顛島南部，面積約13萬平方公里，人口約5,600萬。倫敦是國際金融中心，是足球的發源地，1966年曾奪得世界盃冠軍，英超聯賽是全球最受矚目的足球聯賽之一。" },
+  { name: "葡萄牙", flag: "🇵🇹", info: "位於伊比利半島西端，是歐洲最西端的國家，面積約9.2萬平方公里，人口約1,040萬。15世紀開啟大航海時代，葡萄酒（波特酒）聞名全球。克里斯蒂亞諾·羅納度是其最著名的足球明星，里斯本電車街道浪漫迷人。" },
+  { name: "荷蘭", flag: "🇳🇱", info: "位於西歐，面積約4.15萬平方公里，人口約1,790萬。以風車、鬱金香與阿姆斯特丹運河著名，是全球最大農產品出口國之一。腳踏車文化盛行，橙衣軍團足球以攻勢美麗著稱，三度打進世界盃決賽。" },
+  { name: "比利時", flag: "🇧🇪", info: "位於西歐，面積約3.05萬平方公里，人口約1,180萬。布魯塞爾是歐盟與北約總部所在地，巧克力、啤酒與薯條世界聞名。荷語、法語與德語並為官方語言，足球「紅魔」近年表現亮眼，曾高居FIFA世界排名第一。" },
+  { name: "義大利", flag: "🇮🇹", info: "位於南歐亞平寧半島，面積約30.1萬平方公里，人口約6,000萬。羅馬競技場、威尼斯水城、佛羅倫斯藝術舉世聞名，義式料理與時尚品牌享譽全球。曾四度奪得世界盃冠軍，是足壇傳統強權。" },
+  { name: "瑞士", flag: "🇨🇭", info: "位於中歐，面積約4.14萬平方公里，人口約880萬，長期保持中立國地位。阿爾卑斯山脈雄偉壯觀，以鐘錶、金融、巧克力著稱。日內瓦是國際外交中心，人均所得為全球最高之一，宜居程度長年受到高度肯定。" },
+  { name: "克羅埃西亞", flag: "🇭🇷", info: "位於東南歐巴爾幹半島，面積約5.65萬平方公里，人口約390萬。亞得里亞海沿岸海岸線壯麗，杜布羅夫尼克古城是世界遺產暨影視拍攝聖地。2018年世界盃勇闖決賽，方格紋球衣辨識度極高，足球實力不容小覷。" },
+  { name: "塞爾維亞", flag: "🇷🇸", info: "位於巴爾幹半島中部，是內陸國，面積約7.74萬平方公里，人口約690萬。首都貝爾格勒是東南歐重要城市，曾是南斯拉夫核心。網球明星諾瓦克·喬科維奇是國家英雄，以傳統音樂與飲食文化著稱。" },
+  { name: "丹麥", flag: "🇩🇰", info: "位於北歐，面積約4.3萬平方公里，人口約590萬。以安徒生童話、樂高積木與設計美學著稱，哥本哈根是歐洲最宜居城市之一。風力發電全球領先，幸福指數長年名列全球前三，社會福利完善。" },
+  { name: "奧地利", flag: "🇦🇹", info: "位於中歐，面積約8.39萬平方公里，人口約910萬。維也納曾是哈布斯堡帝國首都，是古典音樂之都，莫札特的故鄉薩爾茲堡是著名旅遊地。阿爾卑斯山地形優美，滑雪勝地眾多，《真善美》電影即於此拍攝。" },
+  { name: "烏克蘭", flag: "🇺🇦", info: "位於東歐，是歐洲面積最大的國家，面積約60.4萬平方公里，人口約3,700萬。以肥沃黑土農業著稱，素有「歐洲麵包籃」之稱。基輔是東歐最古老城市之一，2022年起遭受俄羅斯全面侵略，展現頑強抵抗精神。" },
+  { name: "斯洛維尼亞", flag: "🇸🇮", info: "位於中歐與巴爾幹半島交界，面積約2.07萬平方公里，人口約210萬，是前南斯拉夫中最富裕的國家。布萊德湖風景如畫，首都盧比亞納小巧迷人，阿爾卑斯山、地中海與巴爾幹三大地理區域在此交匯。" },
+  { name: "格魯吉亞", flag: "🇬🇪", info: "位於高加索地區，西臨黑海，面積約6.97萬平方公里，人口約370萬。是世界最古老葡萄酒產地之一，傳統陶甕（Qvevri）釀酒法聞名。首都第比利斯舊城古色古香，高加索山脈景色壯觀，近年成為熱門旅遊目的地。" },
+  { name: "日本", flag: "🇯🇵", info: "位於東亞，由四大島及眾多小島組成，面積約37.8萬平方公里，人口約1.24億。富士山、京都古寺、東京現代都市形成鮮明對比。壽司、拉麵、動漫文化輸出全球，是全球第四大經濟體，汽車與科技產業舉足輕重。" },
+  { name: "韓國", flag: "🇰🇷", info: "位於朝鮮半島南部，面積約10萬平方公里，人口約5,100萬。首都首爾是科技、K-pop重鎮，泡菜、石鍋拌飯享譽全球。三星、現代等品牌為全球知名，韓劇與BTS掀起全球韓流熱潮，2002年世界盃闖進四強。" },
+  { name: "伊朗", flag: "🇮🇷", info: "位於中東，面積約164.8萬平方公里，人口約8,800萬，是波斯文明古國。波斯波利斯遺址為世界遺產，以石油儲量豐富著稱，地毯、藏紅花出口全球。首都德黑蘭是中東重要城市，什葉派伊斯蘭教為國教。" },
+  { name: "沙烏地阿拉伯", flag: "🇸🇦", info: "位於阿拉伯半島，面積約215萬平方公里，人口約3,600萬。坐擁全球最大石油儲量，麥加與麥地那是伊斯蘭教最神聖的城市。近年推動「2030願景」改革開放旅遊、發展娛樂產業，是中東地區的重要強國。" },
+  { name: "澳大利亞", flag: "🇦🇺", info: "位於大洋洲，是全球唯一獨佔一整個大陸的國家，面積約769.2萬平方公里，人口約2,650萬。大堡礁是全球最大珊瑚礁系統，烏魯魯是著名地標。袋鼠、無尾熊等特有動物聞名全球，是多元移民社會。" },
+  { name: "紐西蘭", flag: "🇳🇿", info: "位於南太平洋，面積約26.8萬平方公里，人口約520萬。《魔戒》《哈比人》電影拍攝地，壯觀的峽灣地形令人屏息。毛利文化是重要國家認同，農牧業與旅遊業發達，是世界上最早賦予女性投票權的國家。" },
+  { name: "摩洛哥", flag: "🇲🇦", info: "位於北非西端，面積約44.7萬平方公里，人口約3,700萬。阿特拉斯山脈橫貫中部，馬拉喀什古城、菲斯迷宮街道為世界遺產。2022年世界盃勇闖四強，是首支闖入半決賽的非洲球隊，足球實力令人刮目相看。" },
+  { name: "埃及", flag: "🇪🇬", info: "位於北非東北部，面積約100.1萬平方公里，人口約1.07億。古埃及文明留下吉薩金字塔、獅身人面像等舉世無雙的遺跡，尼羅河孕育數千年文明。蘇伊士運河是全球重要航運樞紐，是阿拉伯世界人口最多的國家。" },
+  { name: "奈及利亞", flag: "🇳🇬", info: "位於西非，面積約92.4萬平方公里，人口逾2.2億，是非洲人口最多的國家。石油儲量豐富，是非洲最大經濟體。Afrobeats音樂輸出全球，諾萊塢電影產業規模全球第二。足球「超級鷹」在非洲賽場屢創佳績。" },
+  { name: "塞內加爾", flag: "🇸🇳", info: "位於西非大西洋沿岸，面積約19.7萬平方公里，人口約1,730萬。達喀爾是西非重要港口城市，玫瑰湖是著名天然奇景。足球文化蓬勃，2022年奪得非洲盃冠軍並同年打進世界盃八強，是非洲足球的代表強隊。" },
+  { name: "喀麥隆", flag: "🇨🇲", info: "位於中西非，面積約47.5萬平方公里，人口約2,800萬，素有「非洲縮影」之稱，境內涵蓋熱帶雨林、草原、山地與海岸等多樣地形。法語與英語並為官方語言，「不可馴服的雄獅」是非洲足壇的傳統勁旅。" },
+  { name: "南非", flag: "🇿🇦", info: "位於非洲最南端，面積約121.9萬平方公里，人口約6,100萬，擁有11種官方語言，素有「彩虹之國」之稱。開普敦桌山、克魯格國家公園是著名景點，是非洲最發達的工業國，2010年主辦世界盃。" },
+  { name: "科特迪瓦", flag: "🇨🇮", info: "位於西非，面積約32.2萬平方公里，人口約2,800萬。可可豆產量全球第一，供應全球約40%的巧克力原料。前球星德羅巴（Didier Drogba）是國家英雄，帶領「象牙軍團」多次晉級世界盃，足球熱情高漲。" },
+  { name: "安哥拉", flag: "🇦🇴", info: "位於中部非洲西海岸，面積約124.7萬平方公里，人口約3,500萬。石油與鑽石儲量豐富，是非洲重要產油國。首都羅安達曾是非洲最昂貴城市之一，2002年長期內戰結束後持續重建，發展潛力受到國際關注。" },
+  { name: "坦尚尼亞", flag: "🇹🇿", info: "位於東非，面積約94.5萬平方公里，人口約6,500萬。擁有非洲最高峰吉力馬札羅山（5,895公尺）與桑吉巴島美麗海岸。塞倫蓋提野生動物大遷徙是全球壯觀自然奇景，也是人類文明最古老的發源地之一。" },
+  { name: "卡達", flag: "🇶🇦", info: "位於阿拉伯半島東部，面積約1.1萬平方公里，人口約290萬，是全球面積最小的國家之一，但擁有龐大的天然氣儲量。2022年首次主辦世界盃，成為首個舉辦世界盃的中東國家，以現代化首都多哈與盧賽爾球場震撼全球。" }
+];
+
+let queue = [], current = null, options = [], answered = false, correctCount = 0, totalAnswered = 0;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function updateScores() {
+  document.getElementById('correct-count').textContent = correctCount;
+  document.getElementById('total-count').textContent = totalAnswered;
+  document.getElementById('remain-count').textContent = queue.length;
+}
+
+function nextQuestion() {
+  if (queue.length === 0) { showFinish(); return; }
+  answered = false;
+  current = queue.shift();
+  const wrong = shuffle(allTeams.filter(t => t.name !== current.name)).slice(0, 3);
+  options = shuffle([current, ...wrong]);
+  const ga = document.getElementById('game-area');
+  ga.innerHTML = `
+    <div class="progress">第 ${totalAnswered + 1} 題 / 共 ${allTeams.length} 題</div>
+    <div class="flag-display"><div class="flag-emoji" role="img" aria-label="${current.name}國旗">${current.flag}</div></div>
+    <div class="options">
+      ${options.map(t => `<button class="opt-btn" data-name="${t.name}" onclick="answer('${t.name}')">${t.name}</button>`).join('')}
+    </div>
+    <div class="result-box" id="result-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">下一題 →</button>
+  `;
+}
+
+function answer(chosen) {
+  if (answered) return;
+  answered = true;
+  totalAnswered++;
+  const correct = current.name === chosen;
+  if (correct) correctCount++;
+  updateScores();
+  document.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.disabled = true;
+    if (btn.dataset.name === current.name) btn.classList.add('correct');
+    else if (btn.dataset.name === chosen && !correct) btn.classList.add('wrong');
+  });
+  const rb = document.getElementById('result-box');
+  rb.innerHTML = `<strong>${correct ? '✓ 答對了！' : '✗ 答錯了，正確答案是：' + current.name}</strong><br><br>${current.info}`;
+  rb.classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function showFinish() {
+  const pct = Math.round(correctCount / allTeams.length * 100);
+  const msg = pct >= 80 ? '世界盃地理達人！🏆' : pct >= 50 ? '還不錯，繼續加油！⚽' : '再多練習幾次吧！💪';
+  document.getElementById('game-area').innerHTML = `
+    <div class="finish-box">
+      <h2>${msg}</h2>
+      <p>你答對了 ${correctCount} / ${allTeams.length} 題（${pct}%）</p>
+      <button class="restart-btn" onclick="restart()">重新挑戰</button>
+    </div>
+  `;
+}
+
+function restart() {
+  queue = shuffle([...allTeams]);
+  correctCount = 0; totalAnswered = 0;
+  updateScores(); nextQuestion();
+}
+
+queue = shuffle([...allTeams]);
+updateScores();
+nextQuestion();
+</script>
+</body>
+</html>
